@@ -175,13 +175,6 @@ namespace davidDanielson10to6
                         _spriteBatch.Draw(brush, new Rectangle(48 * x - 3, 48 * y - 3, 54, 54), sourceRectangle, Color.White);
                     }
 
-                    foreach(KeyValuePair<Vector2, Box> box in boxLayer) {
-                        if(box.Key.Y == y)
-                        {
-                            box.Value.Draw(_spriteBatch, box.Key);
-                        }              
-                                     
-                    }
 
                     if(david.positionCoordinates.Y == y)
                     {
