@@ -18,7 +18,7 @@ namespace davidDanielson10to6
         private int height = 66;// David is big; he stands taller than a tile
         private int width = 54;
         
-        private int totalFrames = 4; // David's walk cycle is 4 frames in any direction
+        private int totalFrames = 4; // David's walk and push cycles are 4 frames in any direction
         private int currentFrame = 0;
         private int direction = 0; // Stores the last direction walked in. Used for animation
         private int currentDelay = 0; //Animation Delay
@@ -27,7 +27,13 @@ namespace davidDanielson10to6
         const int block = 48; // Length/height of 1 tile
         int cur = 0; //Keeps track of how many pixels have been traversed in a move
         private bool moving;
-        private bool pushing;
+        private bool pushing; // True while David is pushing a box. Set by Level; stays on between back-to-back pushes
+
+        // Pushing rows on the sprite sheet sit under the 4 walking rows: down, up, left, right
+        const int pushDownRow = 4;
+        const int pushUpRow = 5;
+        const int pushLeftRow = 6;
+        const int pushRightRow = 7;
 
         private Vector2 position = new Vector2(240, 115); // David Starts here
         public Vector2 positionCoordinates = new Vector2(5, 3);
@@ -43,6 +49,29 @@ namespace davidDanielson10to6
         public Player(Texture2D texture)
         {
             Texture = texture;
+        }
+
+        // Called by Level on the step where David starts pushing a box. Lasts until that step ends.
+        public void StartPush()
+        {
+            pushing = true;
+        }
+
+        // Sprite sheet row for the current animation
+        private int AnimationRow()
+        {
+            if (!pushing)
+            {
+                return direction;
+            }
+
+            switch (direction)
+            {
+                case 0: return pushDownRow;
+                case 1: return pushUpRow;
+                case 2: return pushRightRow;
+                default: return pushLeftRow;
+            }
         }
 
         private bool ArrowKeyDown() //This function checks if any of the arrow keys are being pressed. Cleans up other functions which use this logic =)
@@ -65,6 +94,10 @@ namespace davidDanielson10to6
             //so a blocked move never changes David's coordinates; he just turns to face that way.
             if (!moving && ArrowKeyDown())
             {
+                // Each new step starts as a walk. If it's another push, Level calls StartPush() before the next Draw,
+                // so a continuous push never shows a walking frame in between.
+                pushing = false;
+
                 if (Keyboard.GetState().IsKeyDown(Keys.Down))
                 {
                     direction = 0;
@@ -119,7 +152,7 @@ namespace davidDanielson10to6
                     currentFrame++;
                 }
 
-                if (currentFrame == totalFrames)
+                if (currentFrame >= totalFrames)
                 {
                     currentFrame = 0;
                 }
@@ -134,6 +167,13 @@ namespace davidDanielson10to6
                     cur = 0;
                     moving = false;
 
+                    // Keep the push pose if the key is still held, since the next step may be another push.
+                    // (Clearing it here caused a one-frame flash of the walk sprite between pushes.)
+                    if (!ArrowKeyDown())
+                    {
+                        pushing = false;
+                    }
+
                 }
                 
             }
@@ -141,13 +181,14 @@ namespace davidDanielson10to6
             else
             {
                 currentFrame = 0;
+                pushing = false;
             }
 
         }
 
         public void Draw(SpriteBatch _spriteBatch)
         {
-            Rectangle sourceRectangle = new Rectangle(width * currentFrame, height * direction, width, height);
+            Rectangle sourceRectangle = new Rectangle(width * currentFrame, height * AnimationRow(), width, height);
             Rectangle destinationRectangle = new Rectangle((int)position.X, (int)position.Y, 54, 66);
 
 

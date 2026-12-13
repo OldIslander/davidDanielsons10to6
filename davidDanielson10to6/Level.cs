@@ -202,6 +202,7 @@ namespace davidDanielson10to6
                 if (pushed != null)
                 {
                     pushed.Push(step);
+                    david.StartPush();
                 }
             }
 
