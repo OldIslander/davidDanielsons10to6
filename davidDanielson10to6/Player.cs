@@ -60,71 +60,54 @@ namespace davidDanielson10to6
 
         public void Update()
         {
-            //Checking for collisions first
-
-            //if not moving and movement keys are pressed, start moving in the given direction
+            //if not moving and movement keys are pressed, start moving in the given direction.
+            //Collision flags (set by Level.setPlayerCollision for the current tile) are checked first,
+            //so a blocked move never changes David's coordinates; he just turns to face that way.
             if (!moving && ArrowKeyDown())
             {
-             
-                moving = true;
-
                 if (Keyboard.GetState().IsKeyDown(Keys.Down))
                 {
-                    positionCoordinates.Y++;
-                    if (collision.X == 1)
-                    {
-                        positionCoordinates.Y--;
-                        moving = false;
-                    }
-
-                    incrementor = down;
                     direction = 0;
-
+                    if (collision.X != 1)
+                    {
+                        positionCoordinates.Y++;
+                        incrementor = down;
+                        moving = true;
+                    }
                 }
 
                 else if (Keyboard.GetState().IsKeyDown(Keys.Up))
                 {
-                    positionCoordinates.Y--;
-                    if (collision.Y == 1)
-                    {
-                        positionCoordinates.Y++;
-                        moving = false;
-                    }
-
-                    incrementor = up;
                     direction = 1;
-
+                    if (collision.Y != 1)
+                    {
+                        positionCoordinates.Y--;
+                        incrementor = up;
+                        moving = true;
+                    }
                 }
 
                 else if (Keyboard.GetState().IsKeyDown(Keys.Right))
                 {
-                    positionCoordinates.X++;
-                    if (collision.Z == 1)
-                    {
-                        positionCoordinates.X--;
-                        moving = false;
-                    }
-
-                    incrementor = right;
                     direction = 2;
-
+                    if (collision.Z != 1)
+                    {
+                        positionCoordinates.X++;
+                        incrementor = right;
+                        moving = true;
+                    }
                 }
 
                 else if (Keyboard.GetState().IsKeyDown(Keys.Left))
                 {
-                    positionCoordinates.X--;
-                    if (collision.W == 1)
-                    {
-                        positionCoordinates.X++;
-                        moving = false;
-                    }
-
-                    incrementor = left;
                     direction = 3;
-
+                    if (collision.W != 1)
+                    {
+                        positionCoordinates.X--;
+                        incrementor = left;
+                        moving = true;
+                    }
                 }
-
-                
             }
 
             if (moving)
