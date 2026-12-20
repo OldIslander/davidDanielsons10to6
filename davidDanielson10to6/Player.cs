@@ -28,10 +28,6 @@ namespace davidDanielson10to6
         int cur = 0; //Keeps track of how many pixels have been traversed in a move
         private bool moving;
         private bool pushing; // True while David is pushing a box. Set by Level; stays on between back-to-back pushes
-        private bool charging; // True while A is held: David braces for a power-shove and can only turn, not walk
-
-        public Vector2 previousCoordinates; // The tile David is stepping away from (only matters while he's moving)
-        public bool ShoveRequested; // Set when A is released. Level performs the shove and clears this.
 
         // Pushing rows on the sprite sheet sit under the 4 walking rows: down, up, left, right
         const int pushDownRow = 4;
@@ -61,31 +57,10 @@ namespace davidDanielson10to6
             pushing = true;
         }
 
-        // Is David on this tile, or still partly on it while stepping off it? Flying boxes treat both as David.
-        public bool OccupiesTile(Vector2 tile)
-        {
-            return tile == positionCoordinates || (moving && tile == previousCoordinates);
-        }
-
-        // The direction David faces, as a one-tile step: (0,1) is down
-        public Vector2 Facing
-        {
-            get
-            {
-                switch (direction)
-                {
-                    case 0: return new Vector2(0, 1);
-                    case 1: return new Vector2(0, -1);
-                    case 2: return new Vector2(1, 0);
-                    default: return new Vector2(-1, 0);
-                }
-            }
-        }
-
         // Sprite sheet row for the current animation
         private int AnimationRow()
         {
-            if (!pushing && !charging)
+            if (!pushing)
             {
                 return direction;
             }
@@ -112,46 +87,13 @@ namespace davidDanielson10to6
             return false;
         }
 
-        // While charging, the arrow keys only turn David
-        private void TurnToPressedKey()
-        {
-            KeyboardState keys = Keyboard.GetState();
-
-            if (keys.IsKeyDown(Keys.Down)) direction = 0;
-            else if (keys.IsKeyDown(Keys.Up)) direction = 1;
-            else if (keys.IsKeyDown(Keys.Right)) direction = 2;
-            else if (keys.IsKeyDown(Keys.Left)) direction = 3;
-        }
-
         public void Update()
         {
-            //Power-shove: hold A to charge (David stands braced and can only turn), release A to shove.
-            //Only starts between steps, so David is always standing on a whole tile when he shoves.
-            if (!moving)
-            {
-                if (Keyboard.GetState().IsKeyDown(Keys.A))
-                {
-                    charging = true;
-                    currentFrame = 0;
-                    TurnToPressedKey();
-                    return;
-                }
-
-                if (charging)
-                {
-                    charging = false;
-                    ShoveRequested = true;
-                    return; // No walking on the frame of the shove
-                }
-            }
-
             //if not moving and movement keys are pressed, start moving in the given direction.
             //Collision flags (set by Level.setPlayerCollision for the current tile) are checked first,
             //so a blocked move never changes David's coordinates; he just turns to face that way.
             if (!moving && ArrowKeyDown())
             {
-                previousCoordinates = positionCoordinates;
-
                 // Each new step starts as a walk. If it's another push, Level calls StartPush() before the next Draw,
                 // so a continuous push never shows a walking frame in between.
                 pushing = false;
