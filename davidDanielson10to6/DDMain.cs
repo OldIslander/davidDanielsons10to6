@@ -44,7 +44,12 @@ namespace davidDanielson10to6
             Texture2D waterTexture = Content.Load<Texture2D>("water_sprites");
             Texture2D boxTexture = Content.Load<Texture2D>("box_sprites");
             
-            level = new Level("testLevel", groundTexture, brushTexture, playerTexture, waterTexture, boxTexture);
+            level = new Level("testLevel2", groundTexture, brushTexture, playerTexture, waterTexture, boxTexture);
+
+            // Size the window to fit the level
+            _graphics.PreferredBackBufferWidth = level.PixelWidth;
+            _graphics.PreferredBackBufferHeight = level.PixelHeight;
+            _graphics.ApplyChanges();
         }
 
         protected override void Update(GameTime gameTime)

@@ -5,11 +5,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using SharpDX.Direct3D9;
 
 namespace davidDanielson10to6
 {
-    public class Box
+    // Everything boxes have in common: position, sliding one tile at a time, and drawing.
+    // WoodenBox and MetalBox only answer the questions below; Level makes all the decisions using those answers.
+    public abstract class Box
     {
         private Texture2D texture;
         public Vector2 positionCoordinates;
@@ -21,29 +22,68 @@ namespace davidDanielson10to6
         private int width = 54;
         private int height = 90;
 
-        public bool beingPushed = false;
+        private bool sliding = false; // True while the box is moving between two tiles (pushed or flying)
         public bool sunk = false; // A sunk box sits in a water tile and acts as a platform David can walk on
+        public bool glowing = false; // Supercharged: glows red until its flight ends
 
-        public Box(Texture2D BoxTexture, Vector2 coordinates)
+        // Pushing and power-shove weight. David can push or shove a line of boxes weighing 2 at most.
+        // A metal box counts as two wooden boxes.
+        public abstract int Weight { get; }
+
+        // Pushed or stopped on open water: true = floats and becomes a platform, false = sinks out of the level
+        public abstract bool FloatsWhenSunk { get; }
+
+        // Can skid across water while flying after a power-shove
+        public abstract bool SkidsOnWater { get; }
+
+        // A flying metal box that hits a lone wooden box stops and supercharges it (see Level.UpdateFlight)
+        public virtual bool SuperchargesLoneWoodenBox => false;
+
+        // How many tiles a power-shove sends this box, or null for "until it hits something"
+        public virtual int? FlightRange => null;
+
+        // Colour multiplied over the sprite
+        protected virtual Color Tint => Color.White;
+
+        // Left edge of this kind's sprite on box_sprites.png
+        protected virtual int SpriteX => 0;
+
+        public bool IsMoving => sliding;
+
+        protected Box(Texture2D BoxTexture, Vector2 coordinates)
         {
             texture = BoxTexture;
             positionCoordinates = coordinates;
         }
 
         //Starts a push one tile in the given direction (a unit vector like (0,1)).
-        //Like David, the box's coordinates jump to the new tile right away; the offset then slides the sprite there over the next 24 frames.
+        //Same 2px per frame as David, so they move in step.
         public void Push(Vector2 direction)
+        {
+            Move(direction, 2);
+        }
+
+        //One tile of power-shove flight. Level calls this again for every tile the box flies.
+        //Speed is px per frame: 6 is three times David's speed, 8 (supercharged) is four times. Both divide a 48px tile evenly.
+        public void Fly(Vector2 direction, int speed)
+        {
+            Move(direction, speed);
+        }
+
+        //Like David, the box's coordinates jump to the new tile right away; the offset then slides the sprite there at 'speed' px a frame.
+        //Update() returns true when it arrives.
+        private void Move(Vector2 direction, int speed)
         {
             positionCoordinates += direction;
             offset = -direction * block;
-            incrementor = direction * 2; // same 2px per frame as David, so they move in step
-            beingPushed = true;
+            incrementor = direction * speed;
+            sliding = true;
         }
 
-        //Returns true on the frame a push finishes, so Level can check whether the box landed in water
+        //Returns true on the frame the box arrives on its tile, so Level can decide what happens next
         public bool Update()
         {
-            if (!beingPushed)
+            if (!sliding)
             {
                 return false;
             }
@@ -53,7 +93,7 @@ namespace davidDanielson10to6
             if (offset == Vector2.Zero)
             {
                 incrementor = Vector2.Zero;
-                beingPushed = false;
+                sliding = false;
                 return true;
             }
 
@@ -62,11 +102,16 @@ namespace davidDanielson10to6
 
         public void Draw(SpriteBatch _spriteBatch)
         {
-            Rectangle sourceRectangle = new Rectangle(0, 0, width, height);
+            Rectangle sourceRectangle = new Rectangle(SpriteX, 0, width, height);
             Rectangle destinationRectangle = new Rectangle((int)(positionCoordinates.X * block + offset.X) - 1, (int)(positionCoordinates.Y * block + offset.Y) - 45, width, height);
 
-            //No sinking sprite yet, so a sunk box is just drawn darker
-            Color tint = sunk ? Color.Gray : Color.White;
+            //No sinking sprite yet, so a sunk box is just drawn at half brightness
+            //No glowing sprite either, so a supercharged box is tinted red
+            Color tint = glowing ? Color.OrangeRed : Tint;
+            if (sunk)
+            {
+                tint = Color.Lerp(Color.Black, tint, 0.5f);
+            }
 
             _spriteBatch.Draw(texture, destinationRectangle, sourceRectangle, tint);
         }

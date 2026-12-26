@@ -48,9 +48,13 @@ namespace davidDanielson10to6
             Rectangle sourceRectangle = new Rectangle(32 * frame, 0, 16, 16);
 
 
-            for (int x = 0; x < 35; x++)
+            // Cover the whole window, whatever size the level made it
+            int columns = spriteBatch.GraphicsDevice.Viewport.Width / 48 + 1;
+            int rows = spriteBatch.GraphicsDevice.Viewport.Height / 48 + 1;
+
+            for (int x = 0; x < columns; x++)
             {
-                for (int y = 0; y < 20; y++)
+                for (int y = 0; y < rows; y++)
                 {
                     spriteBatch.Draw(waterTexture, new Rectangle((48 * x), (48 * y), 48, 48), sourceRectangle, Color.White);
                 }
