@@ -83,7 +83,7 @@ namespace davidDanielson10to6
         {
             Dictionary<Vector2, int> map = new();
 
-            StreamReader reader = new(file); //Using this to read in csv file
+            using StreamReader reader = new(file); //Using this to read in csv file
             int y = 0;
             string line;
 
@@ -110,7 +110,7 @@ namespace davidDanielson10to6
         private void MakeObjects(string file) //Adds a box to the box list for every tile in the box layer, wooden or metal by tileset column
         {
 
-            StreamReader reader = new(file); //Using this to read in csv file
+            using StreamReader reader = new(file); //Using this to read in csv file
             int y = 0;
             string line;
 

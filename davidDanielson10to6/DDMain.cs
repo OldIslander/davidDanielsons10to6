@@ -17,6 +17,8 @@ namespace davidDanielson10to6
 
         private Player david;
 
+        private bool resetKeyWasDown = false; // Whether R was down last frame, so holding it only resets once
+
         public DDMain()
         {
             _graphics = new GraphicsDeviceManager(this);
@@ -38,13 +40,7 @@ namespace davidDanielson10to6
         {
             _spriteBatch = new SpriteBatch(GraphicsDevice);
 
-            Texture2D groundTexture = Content.Load<Texture2D>("groundSprites");
-            Texture2D brushTexture = Content.Load<Texture2D>("brushSprites");
-            Texture2D playerTexture = Content.Load<Texture2D>("worker_sprites");
-            Texture2D waterTexture = Content.Load<Texture2D>("water_sprites");
-            Texture2D boxTexture = Content.Load<Texture2D>("box_sprites");
-            
-            level = new Level("testLevel2", groundTexture, brushTexture, playerTexture, waterTexture, boxTexture);
+            StartLevel();
 
             // Size the window to fit the level
             _graphics.PreferredBackBufferWidth = level.PixelWidth;
@@ -52,10 +48,31 @@ namespace davidDanielson10to6
             _graphics.ApplyChanges();
         }
 
+        // Builds the level from its CSV files. Also used to reset: a brand new Level puts David, every box and any flights back to the start.
+        private void StartLevel()
+        {
+            // Content.Load remembers what it has already loaded, so resetting doesn't load the textures again
+            Texture2D groundTexture = Content.Load<Texture2D>("groundSprites");
+            Texture2D brushTexture = Content.Load<Texture2D>("brushSprites");
+            Texture2D playerTexture = Content.Load<Texture2D>("worker_sprites");
+            Texture2D waterTexture = Content.Load<Texture2D>("water_sprites");
+            Texture2D boxTexture = Content.Load<Texture2D>("box_sprites");
+            
+            level = new Level("testLevel2", groundTexture, brushTexture, playerTexture, waterTexture, boxTexture);
+        }
+
         protected override void Update(GameTime gameTime)
         {
             if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || Keyboard.GetState().IsKeyDown(Keys.Escape))
                 Exit();
+
+            // R resets the level
+            bool resetKeyDown = Keyboard.GetState().IsKeyDown(Keys.R);
+            if (resetKeyDown && !resetKeyWasDown)
+            {
+                StartLevel();
+            }
+            resetKeyWasDown = resetKeyDown;
 
             level.Update();
 
