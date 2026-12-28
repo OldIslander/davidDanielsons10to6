@@ -28,7 +28,14 @@ namespace davidDanielson10to6
         int cur = 0; //Keeps track of how many pixels have been traversed in a move
         private bool moving;
         private bool pushing; // True while David is pushing a box. Set by Level; stays on between back-to-back pushes
-        private bool charging; // True while A is held: David braces for a power-shove and can only turn, not walk
+        private bool charging; // True while A is held: the power-shove is ready (David glows red but can still walk)
+        private bool shoveQueued; // A was released mid-step: shove as soon as the step ends
+
+        // After a shove David holds the push pose for this many updates (60 a second), and can't move or turn meanwhile
+        const int shovePoseFrames = 4;
+        private int shovePoseTimer = 0;
+
+        private Color chargeTint = new Color(255, 110, 110); // Red tint while a power-shove is ready
 
         public Vector2 previousCoordinates; // The tile David is stepping away from (only matters while he's moving)
         public bool ShoveRequested; // Set when A is released. Level performs the shove and clears this.
@@ -85,7 +92,7 @@ namespace davidDanielson10to6
         // Sprite sheet row for the current animation
         private int AnimationRow()
         {
-            if (!pushing && !charging)
+            if (!pushing && shovePoseTimer == 0)
             {
                 return direction;
             }
@@ -112,37 +119,35 @@ namespace davidDanielson10to6
             return false;
         }
 
-        // While charging, the arrow keys only turn David
-        private void TurnToPressedKey()
-        {
-            KeyboardState keys = Keyboard.GetState();
-
-            if (keys.IsKeyDown(Keys.Down)) direction = 0;
-            else if (keys.IsKeyDown(Keys.Up)) direction = 1;
-            else if (keys.IsKeyDown(Keys.Right)) direction = 2;
-            else if (keys.IsKeyDown(Keys.Left)) direction = 3;
-        }
-
         public void Update()
         {
-            //Power-shove: hold A to charge (David stands braced and can only turn), release A to shove.
-            //Only starts between steps, so David is always standing on a whole tile when he shoves.
-            if (!moving)
+            //Power-shove: holding A readies it (David glows red and keeps walking as normal); releasing A shoves.
+            //A shove only happens between steps, so David is always standing on a whole tile when he shoves:
+            //if A is released mid-step, the shove waits until that step ends.
+            if (Keyboard.GetState().IsKeyDown(Keys.A))
             {
-                if (Keyboard.GetState().IsKeyDown(Keys.A))
-                {
-                    charging = true;
-                    currentFrame = 0;
-                    TurnToPressedKey();
-                    return;
-                }
+                charging = true;
+            }
+            else if (charging)
+            {
+                charging = false;
+                shoveQueued = true;
+            }
 
-                if (charging)
-                {
-                    charging = false;
-                    ShoveRequested = true;
-                    return; // No walking on the frame of the shove
-                }
+            //Holding the push pose after a shove: no moving or turning until it's over
+            if (shovePoseTimer > 0)
+            {
+                shovePoseTimer--;
+                return;
+            }
+
+            if (shoveQueued && !moving)
+            {
+                shoveQueued = false;
+                ShoveRequested = true; // Level shoves in the direction David faces
+                shovePoseTimer = shovePoseFrames;
+                currentFrame = 0;
+                return;
             }
 
             //if not moving and movement keys are pressed, start moving in the given direction.
@@ -250,7 +255,7 @@ namespace davidDanielson10to6
             Rectangle destinationRectangle = new Rectangle((int)position.X, (int)position.Y, 54, 66);
 
 
-            _spriteBatch.Draw(Texture, destinationRectangle, sourceRectangle, Color.White);
+            _spriteBatch.Draw(Texture, destinationRectangle, sourceRectangle, charging ? chargeTint : Color.White);
 
         }
 
